@@ -34,7 +34,7 @@ COPY upstreams.d upstreams.d
 COPY init.sh /
 RUN ln -sf /dev/stdout /var/log/nginx/error.log
 RUN chmod -R 700 /init.sh
-RUN rm -rf /etc/nginx/sites-enabled/default
+RUN rm -rf /etc/nginx/sites-enabled/default /etc/nginx/conf.d/default.conf
 LABEL maintainer="Devops"
 EXPOSE 80
 CMD ["/init.sh", "nginx"]
