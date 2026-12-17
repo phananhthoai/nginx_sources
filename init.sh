@@ -202,4 +202,4 @@ fi
 
 nginx -t
 
-exec ${@}
+exec "$@"
