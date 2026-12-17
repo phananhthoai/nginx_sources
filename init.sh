@@ -200,6 +200,33 @@ if ! [ -z ${TRACE_PROXY} ]; then
   done
 fi
 
+CONF_ROOT_PATH=${CONF_ROOT_PATH:-/etc/nginx}
+CONF_PATH=${CONF_PATH:-${CONF_ROOT_PATH}/conf.d}
+TEMPLATES_PATH=${TEMPLATES_PATH:-${CONF_ROOT_PATH}/templates}
+MODULE_AVAILABLE_PATH=${MODULE_AVAILABLE_PATH:-${CONF_ROOT_PATH}/modules-available}
+MODULE_ENABLED_PATH=${MODULE_ENABLED_PATH:-${CONF_ROOT_PATH}/modules-enabled}
+
+if ! [ -z ${ENABLE_GEOIP2} ]; then
+  GEOIP2_DB=${GEOIP2_DB:-/usr/share/GeoIP/GeoLite2-Country.mmdb}
+  GEOIP2_AUTO_RELOAD=${GEOIP2_AUTO_RELOAD:-60m}
+  if ! [ -f ${GEOIP2_DB} ]; then
+    echo >&3 "GeoIP2 database ${GEOIP2_DB} not found: mount a .mmdb file there or set GEOIP2_DB"
+    exit 1
+  fi
+  ln -sf ${MODULE_AVAILABLE_PATH}/mod-http-geoip2.conf ${MODULE_ENABLED_PATH}/50-mod-http-geoip2.conf
+  cat ${TEMPLATES_PATH}/geoip2.conf | sed "s|{{db}}|${GEOIP2_DB}|g" | sed "s|{{auto_reload}}|${GEOIP2_AUTO_RELOAD}|g" | tee ${CONF_PATH}/geoip2.conf >>/dev/null
+  echo >&3 "Enabling GeoIP2 with database ${GEOIP2_DB} ..."
+else
+  rm -f ${MODULE_ENABLED_PATH}/50-mod-http-geoip2.conf ${CONF_PATH}/geoip2.conf
+fi
+
+if ! [ -z ${ENABLE_GEOIP2_STREAM} ]; then
+  ln -sf ${MODULE_AVAILABLE_PATH}/mod-stream-geoip2.conf ${MODULE_ENABLED_PATH}/70-mod-stream-geoip2.conf
+  echo >&3 "Loading GeoIP2 stream module ..."
+else
+  rm -f ${MODULE_ENABLED_PATH}/70-mod-stream-geoip2.conf
+fi
+
 nginx -t
 
 exec "$@"
