@@ -10,4 +10,12 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag nginx-proxy:${{ github.ref_name }}
+      env:
+        MAXMIND_ACCOUNT_ID: ${{ secrets.MAXMIND_ACCOUNT_ID }}
+        MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+      run: |
+        docker build . --file Dockerfile \
+          --secret id=maxmind_account,env=MAXMIND_ACCOUNT_ID \
+          --secret id=maxmind_license,env=MAXMIND_LICENSE_KEY \
+          --build-arg GEOIP_DB_DATE=$(date +%F) \
+          --tag nginx-proxy-geoip:${{ github.ref_name }}
