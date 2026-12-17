@@ -1,4 +1,4 @@
-##### syntax=nobidev/dockerfile
+#syntax=nobidev/dockerfile
 FROM nginx:1.31.11 AS otel
 ARG OTEL_VERSION=0.1.2
 RUN <<-EOF
