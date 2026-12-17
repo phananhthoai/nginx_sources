@@ -1,13 +1,69 @@
 name: Docker Image CI
 on:
   push:
-    tags: [ "*" ]
+    tags: [ "v*" ]
 jobs:
 
-  build:
+  nginx-proxy:
     runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.HARBOR_URL }}/devops/nginx-proxy:${{ github.ref_name }}
 
     steps:
     - uses: actions/checkout@v4
+
+    - name: Login to Harbor
+      env:
+        HARBOR_URL: ${{ secrets.HARBOR_URL }}
+        HARBOR_USER: ${{ secrets.HARBOR_USER }}
+        HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+      run: printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_URL" --username "$HARBOR_USER" --password-stdin
+
     - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag nginx-proxy:${{ github.ref_name }}
+      run: docker build . --file Dockerfile --tag "$IMAGE"
+
+    - name: Push the Docker image
+      run: docker push "$IMAGE"
+
+    - name: Logout from Harbor
+      if: always()
+      env:
+        HARBOR_URL: ${{ secrets.HARBOR_URL }}
+      run: docker logout "$HARBOR_URL"
+
+  nginx-proxy-geoip:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.HARBOR_URL }}/devops/nginx-proxy-geoip:${{ github.ref_name }}
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: geoip
+
+    - name: Login to Harbor
+      env:
+        HARBOR_URL: ${{ secrets.HARBOR_URL }}
+        HARBOR_USER: ${{ secrets.HARBOR_USER }}
+        HARBOR_PASSWORD: ${{ secrets.HARBOR_PASSWORD }}
+      run: printf '%s' "$HARBOR_PASSWORD" | docker login "$HARBOR_URL" --username "$HARBOR_USER" --password-stdin
+
+    - name: Build the Docker image
+      env:
+        MAXMIND_ACCOUNT_ID: ${{ secrets.MAXMIND_ACCOUNT_ID }}
+        MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+      run: |
+        docker build . --file Dockerfile \
+          --secret id=maxmind_account,env=MAXMIND_ACCOUNT_ID \
+          --secret id=maxmind_license,env=MAXMIND_LICENSE_KEY \
+          --build-arg GEOIP_DB_DATE=$(date +%F) \
+          --tag "$IMAGE"
+
+    - name: Push the Docker image
+      run: docker push "$IMAGE"
+
+    - name: Logout from Harbor
+      if: always()
+      env:
+        HARBOR_URL: ${{ secrets.HARBOR_URL }}
+      run: docker logout "$HARBOR_URL"
